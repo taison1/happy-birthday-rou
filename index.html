@@ -26,7 +26,7 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 </style>
 </head>
 <body>
-<audio id="song" src="song.mp3" preload="auto"></audio>
+<audio id="song" src="sweet.mp3" loop preload="auto"></audio>
 
 <section class="screen" id="start">
   <button id="open"><span>💌</span>Tap to open</button>
@@ -52,11 +52,33 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 
 <script>
 const $ = id => document.getElementById(id);
-const song = $('song'), START = 0, END = 999;
+const song = $('song');
+const voiceFile = fetch('voice.mp3').then(r => r.arrayBuffer());
+let audio, music, voice;
 
-function again(){ song.currentTime = START; song.play(); }
-song.ontimeupdate = () => { if (song.currentTime >= END || song.currentTime < START - 1) song.currentTime = START; };
-song.onended = again;
+// Web Audio lets the song soften on iPhone too, and lets the voice start later
+function startAudio(){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  music = audio.createGain();
+  music.gain.value = .9;
+  audio.createMediaElementSource(song).connect(music).connect(audio.destination);
+  song.play().catch(() => {});
+  voice = voiceFile.then(d => new Promise((ok, no) => audio.decodeAudioData(d, ok, no)));
+}
+
+function readPoem(){
+  voice.then(buffer => {
+    audio.resume();
+    const src = audio.createBufferSource();
+    src.buffer = buffer;
+    src.connect(audio.destination);
+    music.gain.setTargetAtTime(.18, audio.currentTime, .5);
+    src.onended = () => music.gain.setTargetAtTime(.9, audio.currentTime, 1.5);
+    src.start(audio.currentTime + 1.2);
+  }).catch(e => console.error(e));
+}
 
 function flowers(){
   const kinds = ['🌹','🌷','🌸','🌺','🌻','💐','🌼'], H = innerHeight, W = innerWidth;
@@ -134,8 +156,7 @@ function birds(){
 }
 
 $('open').onclick = () => {
-  song.currentTime = START;
-  song.play().catch(() => alert('Song not found: put song.mp3 next to index.html'));
+  startAudio();
   $('start').classList.add('hide');
   flowers();
   $('hello').classList.remove('hide');
@@ -148,7 +169,7 @@ $('open').onclick = () => {
       watcher.disconnect();
       flowers();
       setTimeout(() => $('letter').classList.add('show'), 2000);
-      setTimeout(birds, 3500);
+      setTimeout(() => { birds(); readPoem(); }, 3500);
     }, {threshold:.15}).observe($('second'));
   }, 4500);
 };
