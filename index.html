@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Rou 💗</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#2a0f2e;color:#ffe9ef;font-family:Caveat,cursive;text-align:center;overflow-x:hidden}
+.screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px}
+#open{background:none;border:0;color:inherit;font:700 2rem Caveat,cursive;cursor:pointer}
+#open span{display:block;font-size:6rem}
+h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
+.hide{display:none!important}
+.fade{opacity:0;transition:opacity 2s}
+.show{opacity:1}
+#hint{margin-top:40px;font-size:1.5rem}
+#letter{max-width:420px;width:100%;background:#fff8ec;color:#4a1d2c;border-radius:4px;box-shadow:0 18px 40px #0008;padding:30px 22px;font-size:1.5rem;line-height:1.35}
+#letter p{margin-bottom:18px}
+.f,.b{position:fixed;left:0;pointer-events:none;z-index:5}
+.f{top:100%}
+.b{filter:brightness(0) invert(1) drop-shadow(0 1px 4px #0009)}
+</style>
+</head>
+<body>
+<audio id="song" src="song.mp3" preload="auto"></audio>
+
+<section class="screen" id="start">
+  <button id="open"><span>💌</span>Tap to open</button>
+</section>
+
+<section class="screen fade hide" id="hello">
+  <h1>💗Happy birthday Rou💗</h1>
+  <p id="hint">Scroll down ↓</p>
+</section>
+
+<section class="screen hide" id="second">
+  <article id="letter" class="fade">
+<p>For Rou, on the first morning of the year.</p>
+<p>I hope this year is gentle with you, Rou,<br>As gentle as the heart you carry,<br>As soft as the kindness in your soul,<br>And as lovely as the little things you do without even knowing.</p>
+<p>I hope the days ahead ask less of you,<br>And give you more than you've ever dared to ask for.<br>I hope life finally learns to hold you softly,<br>After all the times you've had to hold yourself together.</p>
+<p>May you find mornings that feel lighter,<br>Evenings that bring you peace,<br>And people whose hearts are careful with yours.<br>May you never again have to question<br>Whether you deserve the love you so freely give.</p>
+<p>And those beautiful, sleepy eyes of yours,<br>I hope they see more reasons to smile this year,<br>More sunsets worth remembering,<br>More moments worth staying awake for,<br>And far fewer reasons to cry.</p>
+<p>You've fought enough battles for one lifetime,<br>And if I could wish one thing upon you,<br>It would be a year that doesn't ask you to be brave,<br>A year that lets you simply be happy.</p>
+<p>So here's to another trip around the sun,<br>And to a new beginning on the very first day of it.</p>
+<p>Happy birthday, Rou.<br>May the year ahead be as gentle as you are.</p>
+  </article>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const song = $('song'), START = 0, END = 999;
+
+function again(){ song.currentTime = START; song.play(); }
+song.ontimeupdate = () => { if (song.currentTime >= END || song.currentTime < START - 1) song.currentTime = START; };
+song.onended = again;
+
+function flowers(){
+  const kinds = ['🌹','🌷','🌸','🌺','🌻','💐','🌼'], H = innerHeight, W = innerWidth;
+  for (let i = 0; i < 90; i++){
+    const el = document.createElement('div');
+    el.className = 'f';
+    el.textContent = kinds[i % kinds.length];
+    el.style.fontSize = 34 + Math.random()*40 + 'px';
+    document.body.appendChild(el);
+    const x = Math.random()*W - 30, y = -H*(.35 + Math.random()*.7), r = Math.random()*360 - 180;
+    el.animate([
+      {transform:`translate(${x}px,0)`, easing:'cubic-bezier(.15,.7,.4,1)'},
+      {transform:`translate(${x}px,${y}px) rotate(${r}deg)`, offset:.45, easing:'cubic-bezier(.6,0,.9,.6)'},
+      {transform:`translate(${x + r/3}px,120px) rotate(${r*2}deg)`}
+    ], {duration:3500 + Math.random()*1500, delay:Math.random()*900, fill:'both'})
+    .onfinish = () => el.remove();
+  }
+}
+
+function bird(){
+  const el = document.createElement('div');
+  el.className = 'b';
+  el.textContent = '🕊️';
+  el.style.fontSize = 24 + Math.random()*28 + 'px';
+  el.style.top = Math.random()*85 + 'vh';
+  document.body.appendChild(el);
+  const W = innerWidth, rise = -40 - Math.random()*120;
+  // the dove emoji faces left, so it flies right to left
+  el.animate([
+    {transform:`translate(${W + 20}px,0)`},
+    {transform:`translate(${W/2}px,${rise/2 - 30}px)`},
+    {transform:`translate(-80px,${rise}px)`}
+  ], {duration:5000 + Math.random()*4000}).onfinish = () => el.remove();
+}
+
+$('open').onclick = () => {
+  song.currentTime = START;
+  song.play().catch(() => alert('Song not found: put song.mp3 next to index.html'));
+  $('start').classList.add('hide');
+  flowers();
+  $('hello').classList.remove('hide');
+  setTimeout(() => $('hello').classList.add('show'), 2500);
+  // unlock scrolling once the words are showing
+  setTimeout(() => {
+    $('second').classList.remove('hide');
+    new IntersectionObserver((entries, watcher) => {
+      if (!entries[0].isIntersecting) return;
+      watcher.disconnect();
+      flowers();
+      setTimeout(() => $('letter').classList.add('show'), 2000);
+      setTimeout(() => { bird(); setInterval(() => { if (!document.hidden) bird(); }, 900); }, 3500);
+    }, {threshold:.15}).observe($('second'));
+  }, 4500);
+};
+</script>
+</body>
+</html>
