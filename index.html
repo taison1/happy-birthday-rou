@@ -53,10 +53,9 @@ h1{font-size:clamp(2.6rem,12vw,4.5rem);line-height:1.15}
 <script>
 const $ = id => document.getElementById(id);
 const song = $('song');
-const voiceFile = fetch('voice.mp3').then(r => r.arrayBuffer());
-let audio, music, voice;
+let audio, music;
 
-// Web Audio lets the song soften on iPhone too, and lets the voice start later
+// Web Audio lets the song soften on iPhone too
 function startAudio(){
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -65,19 +64,6 @@ function startAudio(){
   music.gain.value = .9;
   audio.createMediaElementSource(song).connect(music).connect(audio.destination);
   song.play().catch(() => {});
-  voice = voiceFile.then(d => new Promise((ok, no) => audio.decodeAudioData(d, ok, no)));
-}
-
-function readPoem(){
-  voice.then(buffer => {
-    audio.resume();
-    const src = audio.createBufferSource();
-    src.buffer = buffer;
-    src.connect(audio.destination);
-    music.gain.setTargetAtTime(.18, audio.currentTime, .5);
-    src.onended = () => music.gain.setTargetAtTime(.9, audio.currentTime, 1.5);
-    src.start(audio.currentTime + 1.2);
-  }).catch(e => console.error(e));
 }
 
 function flowers(){
@@ -170,7 +156,7 @@ $('open').onclick = () => {
       watcher.disconnect();
       flowers();
       setTimeout(() => $('letter').classList.add('show'), 2000);
-      setTimeout(() => { birds(); readPoem(); }, 3500);
+      setTimeout(() => { birds(); }, 3500);
     }, {threshold:.15}).observe($('second'));
   }, 4500);
 };
